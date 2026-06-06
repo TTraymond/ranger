@@ -5,25 +5,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Poker Range Builder Pro</title>
     
-    <!-- Tailwind CSS pour le style -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- React & ReactDOM (version 18) -->
+    <!-- React & ReactDOM -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     
-    <!-- Babel pour compiler le JSX directement dans le navigateur -->
+    <!-- Babel -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
     <style>
-        /* Styles personnalisés pour la scrollbar et pour éviter la sélection de texte pendant le dessin */
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: #1e293b; border-radius: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        body { background-color: #0f172a; }
+        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); }
         
-        body {
-            background-color: #0f172a; /* bg-slate-900 */
+        /* Personnalisation du slider type Flopzilla */
+        input[type=range].poker-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range].poker-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+            transition: transform 0.1s;
+        }
+        input[type=range].poker-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        input[type=range].poker-slider::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 4px;
+            border: 1px solid #1e293b;
         }
     </style>
 </head>
@@ -33,7 +59,7 @@
     <script type="text/babel">
         const { useState, useRef, useEffect, useCallback } = React;
 
-        // Composants d'icônes SVG intégrés (pour remplacer lucide-react)
+        // Icônes SVG
         const SaveIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>;
         const PlusIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>;
         const TrashIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>;
@@ -41,25 +67,50 @@
         const CheckIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>;
         const DownloadIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>;
         const PointerIcon = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"></path><path d="M13 13l6 6"></path></svg>;
+        const LockIcon = () => <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>;
+        const SliderIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>;
 
+        // ==========================================
+        // CONFIGURATION DU MOT DE PASSE ICI
+        // ==========================================
+        const MASTER_PASSWORD = "crush2025"; 
+        
         const RANKS = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
         const FREQUENCIES = [0, 25, 50, 75, 100];
 
+        // Ordre Standard des 169 mains de poker (du plus fort au plus faible pour le slider)
+        const HAND_ORDER = [
+            "AA","KK","QQ","JJ","AKs","AQs","TT","AKo","AJs","KQs","99","ATs","AQo","KJs","88","QJs","KTs","AJo","JTs","77",
+            "A9s","ATo","KQo","KTo","QTs","A8s","K9s","66","J9s","A5s","A7s","QJo","A4s","A6s","Q9s","55","A3s","KJo","A2s","T9s",
+            "K8s","K7s","JTo","44","Q8s","K6s","K5s","J8s","T8s","33","K4s","K3s","K2s","Q7s","98s","A9o","Q6s","Q5s","87s","Q4s",
+            "QTo","Q3s","Q2s","22","J7s","T7s","97s","J9o","A8o","J6s","76s","T9o","J5s","J4s","86s","J3s","A7o","J2s","T6s","96s",
+            "A5o","65s","T5s","A6o","85s","T4s","T3s","75s","95s","T2s","54s","A4o","94s","64s","84s","74s","93s","A3o","92s","53s",
+            "83s","A2o","43s","73s","63s","82s","52s","72s","62s","42s","32s","K9o","Q9o","J8o","T8o","98o","87o","76o","65o","54o",
+            "43o","32o","K8o","K7o","K6o","K5o","K4o","K3o","K2o","Q8o","Q7o","Q6o","Q5o","Q4o","Q3o","Q2o","J7o","J6o","J5o","J4o",
+            "J3o","J2o","T7o","T6o","T5o","T4o","T3o","T2o","97o","96o","95o","94o","93o","92o","86o","85o","84o","83o","82o","75o",
+            "74o","73o","72o","64o","63o","62o","53o","52o","42o"
+        ];
+
         const ACTIONS = {
             Fold: { id: 'Fold', label: 'Fold', color: '#ffffff', text: '#000000' },
-            Call: { id: 'Call', label: 'Call', color: '#22c55e', text: '#ffffff' }, // Vert
-            Open: { id: 'Open', label: 'Open', color: '#3b82f6', text: '#ffffff' }, // Bleu
-            '3bet': { id: '3bet', label: '3bet', color: '#a855f7', text: '#ffffff' }, // Violet
-            '4bet': { id: '4bet', label: '4bet', color: '#8b4513', text: '#ffffff' }, // Marron
-            Jam: { id: 'Jam', label: 'Jam', color: '#ef4444', text: '#ffffff' },    // Rouge
+            Call: { id: 'Call', label: 'Call', color: '#22c55e', text: '#ffffff' }, 
+            Open: { id: 'Open', label: 'Open', color: '#3b82f6', text: '#ffffff' }, 
+            '3bet': { id: '3bet', label: '3bet', color: '#a855f7', text: '#ffffff' }, 
+            '4bet': { id: '4bet', label: '4bet', color: '#8b4513', text: '#ffffff' }, 
+            Jam: { id: 'Jam', label: 'Jam', color: '#ef4444', text: '#ffffff' },    
         };
 
         const ACTION_ORDER = ['Call', 'Open', '3bet', '4bet', 'Jam'];
 
         function App() {
+            const [isAuthenticated, setIsAuthenticated] = useState(false);
+            const [passwordInput, setPasswordInput] = useState('');
+            const [loginError, setLoginError] = useState(false);
+
             const [gridData, setGridData] = useState({});
             const [currentAction, setCurrentAction] = useState('Open');
             const [currentFreq, setCurrentFreq] = useState(100);
+            const [sliderValue, setSliderValue] = useState(0);
             
             const [savedRanges, setSavedRanges] = useState([]);
             const [currentRangeName, setCurrentRangeName] = useState('Nouvelle Range');
@@ -72,19 +123,32 @@
             const gridRef = useRef(null);
 
             useEffect(() => {
+                if (sessionStorage.getItem('poker_app_auth') === 'true') {
+                    setIsAuthenticated(true);
+                }
                 const saved = localStorage.getItem('poker_ranges');
                 if (saved) {
-                    try {
-                        setSavedRanges(JSON.parse(saved));
-                    } catch (e) {
-                        console.error("Erreur de chargement des ranges");
-                    }
+                    try { setSavedRanges(JSON.parse(saved)); } catch (e) {}
                 }
             }, []);
 
             useEffect(() => {
-                localStorage.setItem('poker_ranges', JSON.stringify(savedRanges));
-            }, [savedRanges]);
+                if (isAuthenticated) {
+                    localStorage.setItem('poker_ranges', JSON.stringify(savedRanges));
+                }
+            }, [savedRanges, isAuthenticated]);
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                if (passwordInput === MASTER_PASSWORD) {
+                    setIsAuthenticated(true);
+                    sessionStorage.setItem('poker_app_auth', 'true');
+                    setLoginError(false);
+                } else {
+                    setLoginError(true);
+                    setPasswordInput('');
+                }
+            };
 
             const showNotification = (msg) => {
                 setNotification(msg);
@@ -94,69 +158,122 @@
             const applyActionToHand = useCallback((hand) => {
                 setGridData(prev => {
                     const cell = { ...(prev[hand] || {}) };
-                    
                     if (currentAction === 'Fold') {
                         const allowedOthers = 100 - currentFreq;
                         const totalOthers = Object.values(cell).reduce((a, b) => a + b, 0);
-                        
                         if (totalOthers > allowedOthers) {
                             const ratio = allowedOthers / totalOthers;
                             for (let k in cell) cell[k] = cell[k] * ratio;
                         }
                     } else {
                         cell[currentAction] = currentFreq;
-                        
                         let totalOthers = 0;
-                        for (let k in cell) {
-                            if (k !== currentAction) totalOthers += cell[k];
-                        }
-                        
+                        for (let k in cell) { if (k !== currentAction) totalOthers += cell[k]; }
                         const allowedOthers = 100 - currentFreq;
                         if (totalOthers > allowedOthers) {
                             const ratio = allowedOthers / totalOthers;
-                            for (let k in cell) {
-                                if (k !== currentAction) cell[k] = cell[k] * ratio;
-                            }
+                            for (let k in cell) { if (k !== currentAction) cell[k] = cell[k] * ratio; }
                         }
                     }
-
-                    for (let k in Object.keys(cell)) {
-                        if (cell[k] <= 0) delete cell[k];
-                    }
-
+                    for (let k in Object.keys(cell)) { if (cell[k] <= 0) delete cell[k]; }
                     return { ...prev, [hand]: cell };
                 });
             }, [currentAction, currentFreq]);
 
-            const handleMouseDown = (hand) => {
-                isDrawing.current = true;
-                applyActionToHand(hand);
-            };
+            const handleSliderChange = (e) => {
+                const percent = parseFloat(e.target.value);
+                setSliderValue(percent);
 
-            const handleMouseEnter = (hand) => {
-                if (isDrawing.current) {
-                    applyActionToHand(hand);
+                if (percent === 0) {
+                    setGridData(prev => {
+                        const newData = { ...prev };
+                        for (let hand in newData) {
+                            if (newData[hand][currentAction]) {
+                                delete newData[hand][currentAction];
+                                if (Object.keys(newData[hand]).length === 0) delete newData[hand];
+                            }
+                        }
+                        return newData;
+                    });
+                    return;
                 }
+
+                const targetCombos = (percent / 100) * 1326;
+                let currentCombos = 0;
+                const handsInPercentage = new Set();
+
+                for (const hand of HAND_ORDER) {
+                    const combos = hand.length === 2 ? 6 : (hand.endsWith('s') ? 4 : 12);
+                    if (currentCombos + (combos / 2) <= targetCombos || currentCombos === 0) { 
+                        handsInPercentage.add(hand);
+                        currentCombos += combos;
+                    } else {
+                        break;
+                    }
+                }
+
+                setGridData(prev => {
+                    const newData = { ...prev };
+
+                    for (let hand in newData) {
+                        if (!handsInPercentage.has(hand) && newData[hand][currentAction]) {
+                            const cell = { ...newData[hand] };
+                            delete cell[currentAction];
+                            if (Object.keys(cell).length === 0) {
+                                delete newData[hand];
+                            } else {
+                                newData[hand] = cell;
+                            }
+                        }
+                    }
+
+                    handsInPercentage.forEach(hand => {
+                        const cell = { ...(newData[hand] || {}) };
+                        
+                        if (currentAction === 'Fold') {
+                            const allowedOthers = 100 - currentFreq;
+                            const totalOthers = Object.keys(cell).filter(k => k !== 'Fold').reduce((acc, k) => acc + cell[k], 0);
+                            if (totalOthers > allowedOthers) {
+                                const ratio = allowedOthers / totalOthers;
+                                for (let k in cell) if (k !== 'Fold') cell[k] *= ratio;
+                            }
+                        } else {
+                            cell[currentAction] = currentFreq;
+                            let totalOthers = Object.keys(cell).filter(k => k !== currentAction).reduce((acc, k) => acc + cell[k], 0);
+                            const allowedOthers = 100 - currentFreq;
+                            if (totalOthers > allowedOthers) {
+                                const ratio = allowedOthers / totalOthers;
+                                for (let k in cell) if (k !== currentAction) cell[k] *= ratio;
+                            }
+                        }
+
+                        for (let k in cell) if (cell[k] <= 0) delete cell[k];
+
+                        if (Object.keys(cell).length > 0) {
+                            newData[hand] = cell;
+                        } else {
+                            delete newData[hand];
+                        }
+                    });
+
+                    return newData;
+                });
             };
 
-            const stopDrawing = () => {
-                isDrawing.current = false;
-            };
-
+            const handleMouseDown = (hand) => { isDrawing.current = true; applyActionToHand(hand); };
+            const handleMouseEnter = (hand) => { if (isDrawing.current) applyActionToHand(hand); };
+            const stopDrawing = () => { isDrawing.current = false; };
             const handleTouchMove = (e) => {
                 if (!isDrawing.current) return;
                 const touch = e.touches[0];
                 const el = document.elementFromPoint(touch.clientX, touch.clientY);
-                if (el && el.dataset.hand) {
-                    applyActionToHand(el.dataset.hand);
-                }
+                if (el && el.dataset.hand) applyActionToHand(el.dataset.hand);
             };
 
             const getBackgroundStyle = (hand) => {
                 const cell = gridData[hand] || {};
                 let stops = [];
                 let currentPct = 0;
-
                 ACTION_ORDER.forEach(act => {
                     const val = cell[act];
                     if (val > 0) {
@@ -166,12 +283,10 @@
                         stops.push(`${color} ${currentPct}%`);
                     }
                 });
-
                 if (currentPct < 100) {
                     stops.push(`${ACTIONS.Fold.color} ${currentPct}%`);
                     stops.push(`${ACTIONS.Fold.color} 100%`);
                 }
-
                 return { background: `linear-gradient(to bottom right, ${stops.join(', ')})` };
             };
 
@@ -188,28 +303,54 @@
                 matrix.push(row);
             }
 
-            const saveRange = () => {
-                if (!currentRangeName.trim()) {
-                    showNotification("Veuillez entrer un nom pour la range.");
-                    return;
+            // ==========================================
+            // CALCUL DES COMBOS
+            // ==========================================
+            const getComboCounts = () => {
+                const counts = { Fold: 1326, Call: 0, Open: 0, '3bet': 0, '4bet': 0, Jam: 0 };
+                let totalNonFold = 0;
+
+                for (let i = 0; i < 13; i++) {
+                    for (let j = 0; j < 13; j++) {
+                        let hand = '';
+                        let combos = 0;
+                        if (i === j) { hand = RANKS[i] + RANKS[i]; combos = 6; }
+                        else if (i < j) { hand = RANKS[i] + RANKS[j] + 's'; combos = 4; }
+                        else { hand = RANKS[j] + RANKS[i] + 'o'; combos = 12; }
+
+                        const cell = gridData[hand];
+                        if (cell) {
+                            for (const act of ACTION_ORDER) {
+                                if (cell[act]) {
+                                    const actCombos = combos * (cell[act] / 100);
+                                    counts[act] += actCombos;
+                                    totalNonFold += actCombos;
+                                }
+                            }
+                        }
+                    }
                 }
                 
-                const newRange = {
-                    id: currentRangeId || Date.now().toString(),
-                    name: currentRangeName,
-                    data: gridData
-                };
+                counts.Fold = 1326 - totalNonFold;
+                
+                // Arrondir à 1 décimale pour l'affichage (ex: 2.5 combos)
+                for(let key in counts) {
+                    counts[key] = Math.round(counts[key] * 10) / 10;
+                }
+                
+                return counts;
+            };
 
+            const comboCounts = getComboCounts();
+
+            const saveRange = () => {
+                if (!currentRangeName.trim()) { showNotification("Veuillez entrer un nom."); return; }
+                const newRange = { id: currentRangeId || Date.now().toString(), name: currentRangeName, data: gridData };
                 setSavedRanges(prev => {
                     const existingIdx = prev.findIndex(r => r.id === newRange.id);
-                    if (existingIdx >= 0) {
-                        const updated = [...prev];
-                        updated[existingIdx] = newRange;
-                        return updated;
-                    }
+                    if (existingIdx >= 0) { const updated = [...prev]; updated[existingIdx] = newRange; return updated; }
                     return [...prev, newRange];
                 });
-                
                 setCurrentRangeId(newRange.id);
                 showNotification("Range sauvegardée avec succès !");
             };
@@ -217,62 +358,41 @@
             const loadRange = (id) => {
                 const range = savedRanges.find(r => r.id === id);
                 if (range) {
-                    setGridData(range.data);
-                    setCurrentRangeName(range.name);
+                    setGridData(range.data); 
+                    setCurrentRangeName(range.name); 
                     setCurrentRangeId(range.id);
+                    setSliderValue(0); 
                     showNotification(`Range "${range.name}" chargée.`);
                 }
             };
 
             const deleteRange = (id) => {
                 setSavedRanges(prev => prev.filter(r => r.id !== id));
-                if (currentRangeId === id) {
-                    setGridData({});
-                    setCurrentRangeName('Nouvelle Range');
-                    setCurrentRangeId(null);
-                }
+                if (currentRangeId === id) { setGridData({}); setCurrentRangeName('Nouvelle Range'); setCurrentRangeId(null); setSliderValue(0); }
                 showNotification("Range supprimée.");
             };
 
-            const createNewRange = () => {
-                setGridData({});
-                setCurrentRangeName('Nouvelle Range');
-                setCurrentRangeId(null);
-            };
+            const createNewRange = () => { setGridData({}); setCurrentRangeName('Nouvelle Range'); setCurrentRangeId(null); setSliderValue(0); };
 
             const getFlopzillaExport = () => {
                 const weightGroups = {}; 
-                
                 for (let i = 0; i < 13; i++) {
                     for (let j = 0; j < 13; j++) {
                         let hand = '';
                         if (i === j) hand = RANKS[i] + RANKS[i];
                         else if (i < j) hand = RANKS[i] + RANKS[j] + 's';
                         else hand = RANKS[j] + RANKS[i] + 'o';
-
                         const cell = gridData[hand] || {};
                         let w = 0;
-                        
-                        if (exportType === 'Global') {
-                            w = ACTION_ORDER.reduce((acc, act) => acc + (cell[act] || 0), 0);
-                        } else {
-                            w = cell[exportType] || 0;
-                        }
-
+                        if (exportType === 'Global') { w = ACTION_ORDER.reduce((acc, act) => acc + (cell[act] || 0), 0); } 
+                        else { w = cell[exportType] || 0; }
                         w = Math.round(w);
-                        if (w > 0) {
-                            if (!weightGroups[w]) weightGroups[w] = [];
-                            weightGroups[w].push(hand);
-                        }
+                        if (w > 0) { if (!weightGroups[w]) weightGroups[w] = []; weightGroups[w].push(hand); }
                     }
                 }
-
                 let parts = [];
                 const sortedWeights = Object.keys(weightGroups).map(Number).sort((a,b) => b - a);
-                sortedWeights.forEach(w => {
-                    parts.push(`[${w}]${weightGroups[w].join(',')}[/${w}]`);
-                });
-                
+                sortedWeights.forEach(w => { parts.push(`[${w}]${weightGroups[w].join(',')}[/${w}]`); });
                 return parts.join(',') || "Range vide";
             };
 
@@ -282,16 +402,49 @@
                 textarea.value = text;
                 document.body.appendChild(textarea);
                 textarea.select();
-                try {
-                    document.execCommand('copy');
-                    showNotification("Copié dans le presse-papiers !");
-                } catch (err) {
-                    showNotification("Erreur lors de la copie.");
-                }
+                try { document.execCommand('copy'); showNotification("Copié dans le presse-papiers !"); } 
+                catch (err) { showNotification("Erreur lors de la copie."); }
                 document.body.removeChild(textarea);
             };
 
             const flopzillaText = getFlopzillaExport();
+
+            const calculateSliderCombos = () => {
+                return Math.round((sliderValue / 100) * 1326);
+            };
+
+            if (!isAuthenticated) {
+                return (
+                    <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-4">
+                        <div className="glass-panel p-8 rounded-2xl shadow-2xl w-full max-w-md border border-slate-700 text-center">
+                            <div className="flex justify-center mb-6 text-blue-500">
+                                <LockIcon />
+                            </div>
+                            <h1 className="text-2xl font-bold text-white mb-2">Accès Restreint</h1>
+                            <p className="text-slate-400 text-sm mb-6">Cette application est réservée aux élèves de la Classroom. Entrez le mot de passe pour y accéder.</p>
+                            
+                            <form onSubmit={handleLogin} className="space-y-4">
+                                <div>
+                                    <input 
+                                        type="password" 
+                                        value={passwordInput}
+                                        onChange={(e) => setPasswordInput(e.target.value)}
+                                        placeholder="Mot de passe d'accès" 
+                                        className="w-full bg-slate-800 border border-slate-600 text-white px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-center"
+                                        autoFocus
+                                    />
+                                </div>
+                                {loginError && (
+                                    <p className="text-red-400 text-sm font-medium">Mot de passe incorrect.</p>
+                                )}
+                                <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition duration-200">
+                                    Déverrouiller Range Builder Pro
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                );
+            }
 
             return (
                 <div 
@@ -300,8 +453,6 @@
                     onMouseLeave={stopDrawing}
                 >
                     <div className="max-w-7xl mx-auto space-y-6">
-                        
-                        {/* Header */}
                         <div className="flex flex-col md:flex-row justify-between items-center bg-slate-800 p-4 rounded-xl shadow-lg border border-slate-700">
                             <div className="flex items-center space-x-3 mb-4 md:mb-0">
                                 <div className="bg-blue-600 p-2 rounded-lg text-white">
@@ -309,7 +460,7 @@
                                 </div>
                                 <div>
                                     <h1 className="text-2xl font-bold text-white tracking-tight">Range Builder Pro</h1>
-                                    <p className="text-slate-400 text-sm">Éditeur de range avec fréquences et export Flopzilla</p>
+                                    <p className="text-slate-400 text-sm">Éditeur de range avec Slider & Export</p>
                                 </div>
                             </div>
 
@@ -330,7 +481,6 @@
                             </div>
                         </div>
 
-                        {/* Notification Toast */}
                         {notification && (
                             <div className="fixed top-4 right-4 bg-emerald-500 text-white px-6 py-3 rounded-lg shadow-xl z-50 flex items-center space-x-2 transition-opacity">
                                 <CheckIcon />
@@ -339,8 +489,6 @@
                         )}
 
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                            
-                            {/* Main Matrix Area */}
                             <div className="lg:col-span-7 xl:col-span-8 flex justify-center">
                                 <div 
                                     ref={gridRef}
@@ -353,29 +501,17 @@
                                 >
                                     <div 
                                         className="w-full h-full"
-                                        style={{ 
-                                            display: 'grid', 
-                                            gridTemplateColumns: 'repeat(13, minmax(0, 1fr))', 
-                                            gridTemplateRows: 'repeat(13, minmax(0, 1fr))' 
-                                        }}
+                                        style={{ display: 'grid', gridTemplateColumns: 'repeat(13, minmax(0, 1fr))', gridTemplateRows: 'repeat(13, minmax(0, 1fr))' }}
                                     >
                                         {matrix.map((row, i) => 
                                             row.map((hand, j) => {
-                                                const isPair = i === j;
-                                                const isSuited = i < j;
                                                 return (
                                                     <div
                                                         key={hand}
                                                         data-hand={hand}
                                                         onMouseDown={(e) => { e.preventDefault(); handleMouseDown(hand); }}
                                                         onMouseEnter={() => handleMouseEnter(hand)}
-                                                        className={`
-                                                            flex items-center justify-center 
-                                                            border-[0.5px] border-slate-700/50 
-                                                            cursor-crosshair
-                                                            text-[9px] xs:text-[10px] sm:text-xs md:text-sm font-bold
-                                                            transition-opacity hover:opacity-80
-                                                        `}
+                                                        className={`flex items-center justify-center border-[0.5px] border-slate-700/50 cursor-crosshair text-[9px] xs:text-[10px] sm:text-xs md:text-sm font-bold transition-opacity hover:opacity-80`}
                                                         style={{
                                                             ...getBackgroundStyle(hand),
                                                             color: '#000000',
@@ -391,32 +527,30 @@
                                 </div>
                             </div>
 
-                            {/* Controls Sidebar */}
                             <div className="lg:col-span-5 xl:col-span-4 space-y-6">
                                 
-                                {/* Actions (Colors) Selection */}
                                 <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 shadow-lg">
                                     <h2 className="text-lg font-semibold mb-4 text-white">1. Choisir l'Action (Couleur)</h2>
                                     <div className="grid grid-cols-3 gap-3">
                                         {Object.values(ACTIONS).map(act => (
                                             <button
                                                 key={act.id}
-                                                onClick={() => setCurrentAction(act.id)}
-                                                className={`
-                                                    py-2 px-1 rounded-lg border-2 flex flex-col items-center justify-center transition-all
-                                                    ${currentAction === act.id ? 'border-white scale-105 shadow-md' : 'border-transparent opacity-80 hover:opacity-100 hover:border-slate-500'}
-                                                `}
+                                                onClick={() => { setCurrentAction(act.id); setSliderValue(0); }} 
+                                                className={`py-2 px-1 rounded-lg border-2 flex flex-col items-center justify-center transition-all ${currentAction === act.id ? 'border-white scale-105 shadow-md' : 'border-transparent opacity-80 hover:opacity-100 hover:border-slate-500'}`}
                                                 style={{ backgroundColor: act.color }}
                                             >
                                                 <span style={{ color: act.text, textShadow: act.id === 'Fold' ? 'none' : '0 1px 2px rgba(0,0,0,0.4)' }} className="font-bold text-sm">
                                                     {act.label}
                                                 </span>
+                                                <span style={{ color: act.text, opacity: 0.9 }} className="text-[10px] md:text-xs font-medium mt-1">
+                                                    {comboCounts[act.id]} combos
+                                                </span>
                                             </button>
                                         ))}
                                     </div>
+                                    <p className="text-xs text-slate-400 mt-3 text-center">Total : 1326 combos possibles</p>
                                 </div>
 
-                                {/* Frequencies Selection */}
                                 <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 shadow-lg">
                                     <h2 className="text-lg font-semibold mb-4 text-white">2. Choisir la Fréquence</h2>
                                     <div className="flex justify-between space-x-2">
@@ -424,21 +558,39 @@
                                             <button
                                                 key={freq}
                                                 onClick={() => setCurrentFreq(freq)}
-                                                className={`
-                                                    flex-1 py-3 rounded-lg font-bold text-sm transition-all
-                                                    ${currentFreq === freq 
-                                                        ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)] scale-105' 
-                                                        : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}
-                                                `}
+                                                className={`flex-1 py-3 rounded-lg font-bold text-sm transition-all ${currentFreq === freq ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)] scale-105' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}`}
                                             >
                                                 {freq}%
                                             </button>
                                         ))}
                                     </div>
-                                    <p className="text-xs text-slate-400 mt-3 italic">Astuce : Sélectionnez une action et une fréquence, puis peignez la grille. "Fold 100%" efface la case.</p>
                                 </div>
 
-                                {/* Flopzilla Export */}
+                                <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 shadow-lg relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-2 opacity-10">
+                                        <SliderIcon />
+                                    </div>
+                                    <div className="flex justify-between items-end mb-3">
+                                        <h2 className="text-lg font-semibold text-white">3. Générateur Rapide</h2>
+                                        <div className="text-right">
+                                            <span className="text-2xl font-bold text-blue-400">{sliderValue.toFixed(1)}%</span>
+                                            <span className="text-xs text-slate-400 block">{calculateSliderCombos()} combos calculés</span>
+                                        </div>
+                                    </div>
+                                    <div className="pt-2 pb-4">
+                                        <input 
+                                            type="range" 
+                                            min="0" 
+                                            max="100" 
+                                            step="0.1"
+                                            value={sliderValue}
+                                            onChange={handleSliderChange}
+                                            className="poker-slider"
+                                        />
+                                    </div>
+                                    <p className="text-xs text-slate-400 italic">Astuce : Le slider applique la couleur et la fréquence sélectionnées aux meilleures mains.</p>
+                                </div>
+
                                 <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 shadow-lg">
                                     <div className="flex justify-between items-center mb-4">
                                         <h2 className="text-lg font-semibold text-white">Export Flopzilla</h2>
@@ -452,22 +604,14 @@
                                         </select>
                                     </div>
                                     <div className="relative">
-                                        <textarea
-                                            readOnly
-                                            value={flopzillaText}
-                                            className="w-full h-24 bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm text-slate-300 font-mono resize-none focus:outline-none custom-scrollbar"
-                                        />
-                                        <button 
-                                            onClick={copyToClipboard}
-                                            className="absolute bottom-3 right-3 bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-white transition flex items-center space-x-1"
-                                        >
+                                        <textarea readOnly value={flopzillaText} className="w-full h-24 bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm text-slate-300 font-mono resize-none focus:outline-none custom-scrollbar" />
+                                        <button onClick={copyToClipboard} className="absolute bottom-3 right-3 bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-white transition flex items-center space-x-1">
                                             <CopyIcon />
                                             <span className="text-xs font-medium">Copier</span>
                                         </button>
                                     </div>
                                 </div>
 
-                                {/* Load Ranges */}
                                 <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 shadow-lg">
                                     <h2 className="text-lg font-semibold mb-4 text-white">Mes Ranges Sauvegardées</h2>
                                     {savedRanges.length === 0 ? (
@@ -476,19 +620,12 @@
                                         <div className="space-y-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
                                             {savedRanges.map(range => (
                                                 <div key={range.id} className={`flex items-center justify-between p-3 rounded-lg border transition ${currentRangeId === range.id ? 'bg-slate-700 border-blue-500' : 'bg-slate-900 border-slate-700 hover:border-slate-500'}`}>
-                                                    <button 
-                                                        className="flex-1 text-left text-sm font-medium truncate pr-2 text-white"
-                                                        onClick={() => loadRange(range.id)}
-                                                    >
+                                                    <button className="flex-1 text-left text-sm font-medium truncate pr-2 text-white" onClick={() => loadRange(range.id)}>
                                                         {range.name}
                                                     </button>
                                                     <div className="flex space-x-2">
-                                                        <button onClick={() => loadRange(range.id)} className="text-blue-400 hover:text-blue-300 p-1" title="Charger">
-                                                            <DownloadIcon />
-                                                        </button>
-                                                        <button onClick={() => deleteRange(range.id)} className="text-red-400 hover:text-red-300 p-1" title="Supprimer">
-                                                            <TrashIcon />
-                                                        </button>
+                                                        <button onClick={() => loadRange(range.id)} className="text-blue-400 hover:text-blue-300 p-1" title="Charger"><DownloadIcon /></button>
+                                                        <button onClick={() => deleteRange(range.id)} className="text-red-400 hover:text-red-300 p-1" title="Supprimer"><TrashIcon /></button>
                                                     </div>
                                                 </div>
                                             ))}
